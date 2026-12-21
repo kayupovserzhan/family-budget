@@ -173,3 +173,4 @@ button.cat:hover { background: var(--paper-deep); }
 input[type="date"].note-in { min-height: 48px; }
 .del { display: block; width: 100%; margin-top: 6px; padding: 14px; font-weight: 600; color: var(--alert); border-radius: 14px; }
 .del:hover { background: var(--paper-deep); }
+.toast { width: max-content; max-width: calc(100% - 48px); text-align: center; border-radius: 18px; line-height: 1.35; }

@@ -23,9 +23,18 @@
   }
   function showMsg(el, text) { el.textContent = text; el.hidden = !text; }
   let toastTimer;
-  function toast(text) {
+  function toast(text, ms = 1800) {
     const t = $('toast'); t.textContent = text; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+  }
+  // Понятное сообщение об ошибке базы; подробности остаются в консоли браузера
+  function dbMessage(err, fallback) {
+    console.error(err);
+    const code = (err && err.code) || '', msg = (err && err.message) || '';
+    if (code === 'PGRST205' || code === '42P01') return 'В базе нет нужных таблиц. Выполните supabase/schema.sql в SQL Editor.';
+    if (code === '42501' || /row-level security/i.test(msg)) return 'База отклонила запись из-за правил доступа. Проверьте, что schema.sql выполнен целиком.';
+    if (/failed to fetch|networkerror|load failed/i.test(msg)) return 'Нет связи с Supabase. Проверьте интернет и адрес проекта в config.js.';
+    return `${fallback} Код ошибки: ${code || msg || 'неизвестен'}.`;
   }
   function setView(v) { document.querySelectorAll('[data-v]').forEach(el => { el.hidden = el.dataset.v !== v; }); }
 
@@ -104,7 +113,7 @@
     loadedFor = session.user.id; state.user = session.user;
     setView('main'); go('home');
     try { await loadBase(); await loadMonth(); }
-    catch (err) { console.error(err); toast('Не удалось загрузить данные'); }
+    catch (err) { toast(dbMessage(err, 'Не удалось загрузить данные.'), 6000); }
   }
   db.auth.onAuthStateChange((_event, session) => { setTimeout(() => onSession(session), 0); });
 
@@ -277,7 +286,7 @@
   async function shiftMonth(delta) {
     const d = new Date(state.year, state.month + delta, 1);
     state.year = d.getFullYear(); state.month = d.getMonth();
-    try { await loadMonth(); } catch (err) { console.error(err); toast('Не удалось загрузить месяц'); }
+    try { await loadMonth(); } catch (err) { toast(dbMessage(err, 'Не удалось загрузить месяц.'), 6000); }
   }
   $('prevMonth').onclick = () => shiftMonth(-1);
   $('nextMonth').onclick = () => shiftMonth(1);
@@ -298,7 +307,7 @@
     const o = state.ops.find(x => x.id === state.editId); if (!o) return;
     if (!confirm(`Удалить «${o.note || catName(o.category_id)}», ${rub(o.amount_minor)}?`)) return;
     const { error } = await db.from('transactions').delete().eq('id', o.id);
-    if (error) { showMsg($('addErr'), 'Не удалось удалить. Попробуйте ещё раз.'); return; }
+    if (error) { showMsg($('addErr'), dbMessage(error, 'Не удалось удалить.')); return; }
     closeAdd(); toast('Удалено'); loadMonth();
   };
 
@@ -351,7 +360,7 @@
       ? await db.from('transactions').update(row).eq('id', state.editId)
       : await db.from('transactions').insert(row);
     btn.disabled = false;
-    if (error) { showMsg($('addErr'), editing ? 'Не удалось сохранить. Проверьте соединение и попробуйте ещё раз.' : 'Не удалось добавить. Проверьте соединение и попробуйте ещё раз.'); return; }
+    if (error) { showMsg($('addErr'), dbMessage(error, editing ? 'Не удалось сохранить.' : 'Не удалось добавить.')); return; }
     closeAdd(); toast(editing ? 'Сохранено' : 'Добавлено');
     state.year = +date.slice(0, 4); state.month = +date.slice(5, 7) - 1;
     loadMonth();
@@ -389,7 +398,7 @@
       if (!error) { const c = state.cats.find(x => x.id === id); if (c) c.monthly_limit_minor = v; }
     }
     btn.disabled = false;
-    if (error) { showMsg($('valueErr'), 'Не удалось сохранить. Попробуйте ещё раз.'); return; }
+    if (error) { showMsg($('valueErr'), dbMessage(error, 'Не удалось сохранить.')); return; }
     closeValue(); toast('Сохранено'); renderAll();
   };
 
