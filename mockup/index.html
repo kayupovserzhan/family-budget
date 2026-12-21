@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Семейный бюджет — макет</title>
+<style>
+  :root {
+    --bg: #f4f1ec;
+    --card: #ffffff;
+    --ink: #1f2430;
+    --muted: #7b8190;
+    --line: #ebe7e0;
+    --accent: #2f6f5e;
+    --accent-soft: #e3f0ec;
+    --me: #3b6fd4;
+    --wife: #d4573b;
+    --danger: #c0392b;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #dcd8d0; color: var(--ink);
+    display: flex; justify-content: center; min-height: 100vh;
+  }
+  .app {
+    width: 100%; max-width: 420px; min-height: 100vh;
+    background: var(--bg); position: relative; padding-bottom: 90px;
+  }
+  @media (min-width: 460px) {
+    body { padding: 24px 0; }
+    .app { min-height: 0; height: 860px; border-radius: 32px; overflow: hidden auto;
+           box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  }
+  header { padding: 22px 20px 8px; }
+  .month { display: flex; align-items: center; justify-content: space-between; }
+  .month h1 { font-size: 20px; font-weight: 700; }
+  .month button { background: var(--card); border: 1px solid var(--line); width: 34px; height: 34px;
+                  border-radius: 50%; font-size: 16px; cursor: pointer; color: var(--ink); }
+  .screen { display: none; padding: 8px 20px 20px; }
+  .screen.active { display: block; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 18px; margin-top: 14px;
+          box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase;
+             letter-spacing: .04em; margin-bottom: 12px; }
+
+  .balance .label { font-size: 13px; color: var(--muted); }
+  .balance .big { font-size: 34px; font-weight: 700; margin: 4px 0 14px; }
+  .bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+  .balance .sub { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  .people { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .person { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .person .who { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .person .sum { font-size: 20px; font-weight: 700; margin-top: 6px; }
+
+  .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .row .mid { flex: 1; min-width: 0; }
+  .row .t { font-size: 15px; font-weight: 500; }
+  .row .s { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .row .amt { font-weight: 600; font-size: 15px; white-space: nowrap; }
+  .row .amt.in { color: var(--accent); }
+  .link { color: var(--accent); font-size: 14px; font-weight: 600; text-align: center; display: block; margin-top: 10px; cursor: pointer; }
+
+  .day { font-size: 12px; font-weight: 600; color: var(--muted); margin: 18px 0 2px; text-transform: uppercase; letter-spacing: .04em; }
+  .chips { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+  .chip { padding: 7px 14px; border-radius: 20px; background: var(--card); border: 1px solid var(--line);
+          font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .cat { margin-bottom: 14px; }
+  .cat:last-child { margin-bottom: 0; }
+  .cat .head { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+  .cat .head span:last-child { font-weight: 600; }
+  .cat .bar > i { background: var(--c); }
+  .cat .lim { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .cat .lim.over { color: var(--danger); }
+
+  nav { position: sticky; bottom: 0; margin-top: -80px; height: 80px; background: var(--card);
+        border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-around; padding: 0 10px; z-index: 5; }
+  .app { display: flex; flex-direction: column; }
+  .app > .content { flex: 1; }
+  nav button { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
+               font-size: 11px; color: var(--muted); cursor: pointer; width: 70px; }
+  nav button span { font-size: 22px; }
+  nav button.on { color: var(--accent); font-weight: 600; }
+  nav .add { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 30px;
+             margin-top: -28px; box-shadow: 0 6px 16px rgba(47,111,94,.4); justify-content: center; }
+  nav .add span { font-size: 30px; line-height: 1; }
+
+  /* модальное окно добавления */
+  .overlay { position: absolute; inset: 0; background: rgba(20,22,30,.45); display: none; align-items: flex-end; z-index: 20; }
+  .overlay.open { display: flex; }
+  .sheet { background: var(--card); width: 100%; border-radius: 24px 24px 0 0; padding: 20px; animation: up .2s ease-out; }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .sheet h3 { font-size: 18px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h3 button { background: none; border: 0; font-size: 22px; color: var(--muted); cursor: pointer; }
+  .seg { display: flex; background: var(--bg); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 9px; font-size: 14px; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .amount { width: 100%; font-size: 38px; font-weight: 700; border: 0; outline: 0; text-align: center; margin: 4px 0 14px; color: var(--ink); background: none; }
+  .label { font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cats button { border: 2px solid transparent; background: var(--bg); border-radius: 12px; padding: 8px 2px; font-size: 11px; cursor: pointer; color: var(--ink); }
+  .cats button span { display: block; font-size: 22px; margin-bottom: 2px; }
+  .cats button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .whos { display: flex; gap: 8px; }
+  .whos button { flex: 1; border: 2px solid transparent; background: var(--bg); border-radius: 12px; padding: 10px; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .whos button.on { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .note { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font-size: 14px; outline: 0; background: var(--bg); }
+  .save { width: 100%; margin-top: 16px; background: var(--accent); color: #fff; border: 0; border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .toast { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); background: var(--ink); color: #fff;
+           padding: 10px 18px; border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity .25s; z-index: 30; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="content">
+    <header>
+      <div class="month">
+        <button aria-label="Предыдущий месяц">‹</button>
+        <h1 id="title">Декабрь 2026</h1>
+        <button aria-label="Следующий месяц">›</button>
+      </div>
+    </header>
+
+    <!-- ГЛАВНАЯ -->
+    <section class="screen active" id="home">
+      <div class="card balance">
+        <div class="label">Осталось в этом месяце</div>
+        <div class="big">48 300 ₽</div>
+        <div class="bar"><i style="width:62%"></i></div>
+        <div class="sub"><span>Потрачено 78 700 ₽</span><span>Бюджет 127 000 ₽</span></div>
+      </div>
+
+      <div class="people" style="margin-top:14px">
+        <div class="person">
+          <div class="who"><i class="dot" style="background:var(--me)"></i>Я</div>
+          <div class="sum">41 200 ₽</div>
+        </div>
+        <div class="person">
+          <div class="who"><i class="dot" style="background:var(--wife)"></i>Жена</div>
+          <div class="sum">37 500 ₽</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Последние траты</h2>
+        <div id="recent"></div>
+        <a class="link" onclick="go('list')">Все операции</a>
+      </div>
+    </section>
+
+    <!-- ОПЕРАЦИИ -->
+    <section class="screen" id="list">
+      <div class="chips" id="filters">
+        <div class="chip on" data-f="all">Все</div>
+        <div class="chip" data-f="me">Я</div>
+        <div class="chip" data-f="wife">Жена</div>
+      </div>
+      <div id="all"></div>
+    </section>
+
+    <!-- СТАТИСТИКА -->
+    <section class="screen" id="stats">
+      <div class="card">
+        <h2>По категориям</h2>
+        <div id="cats"></div>
+      </div>
+      <div class="card">
+        <h2>Кто сколько потратил</h2>
+        <div class="bar" style="height:14px;display:flex;background:none">
+          <i style="width:52%;background:var(--me);border-radius:7px 0 0 7px"></i>
+          <i style="width:48%;background:var(--wife);border-radius:0 7px 7px 0"></i>
+        </div>
+        <div class="sub" style="display:flex;justify-content:space-between;font-size:13px;margin-top:10px">
+          <span><i class="dot" style="background:var(--me)"></i> Я — 52%</span>
+          <span><i class="dot" style="background:var(--wife)"></i> Жена — 48%</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav>
+    <button class="on" data-s="home"><span>🏠</span>Главная</button>
+    <button data-s="list"><span>🧾</span>Операции</button>
+    <button class="add" id="addBtn" aria-label="Добавить"><span>+</span></button>
+    <button data-s="stats"><span>📊</span>Статистика</button>
+  </nav>
+
+  <!-- ДОБАВЛЕНИЕ -->
+  <div class="overlay" id="overlay">
+    <div class="sheet">
+      <h3>Новая операция <button id="close" aria-label="Закрыть">✕</button></h3>
+      <div class="seg" id="kind">
+        <button class="on" data-k="out">Расход</button>
+        <button data-k="in">Доход</button>
+      </div>
+      <input class="amount" id="amount" placeholder="0 ₽" inputmode="numeric">
+      <div class="label">Категория</div>
+      <div class="cats" id="catPick"></div>
+      <div class="label">Кто</div>
+      <div class="whos" id="whoPick">
+        <button class="on" data-w="me">Я</button>
+        <button data-w="wife">Жена</button>
+      </div>
+      <div class="label">Заметка</div>
+      <input class="note" placeholder="Необязательно">
+      <button class="save" id="save">Сохранить</button>
+    </div>
+  </div>
+  <div class="toast" id="toast">Операция добавлена</div>
+</div>
+
+<script>
+  const CATS = {
+    food:    { n: 'Продукты',   i: '🛒', c: '#4a9d6f', bg: '#e3f2ea', limit: 35000 },
+    home:    { n: 'Дом и ЖКХ',  i: '🏠', c: '#3b6fd4', bg: '#e4ecfa', limit: 30000 },
+    car:     { n: 'Транспорт',  i: '🚗', c: '#8a6fd4', bg: '#ece6fa', limit: 12000 },
+    cafe:    { n: 'Кафе',       i: '☕', c: '#d48a3b', bg: '#faeedd', limit: 8000 },
+    kids:    { n: 'Дети',       i: '🧸', c: '#d4573b', bg: '#fae4de', limit: 15000 },
+    health:  { n: 'Здоровье',   i: '💊', c: '#d43b7a', bg: '#fae0ec', limit: 6000 },
+    fun:     { n: 'Отдых',      i: '🎬', c: '#2f9fb5', bg: '#dff2f6', limit: 10000 },
+    other:   { n: 'Другое',     i: '📦', c: '#7b8190', bg: '#ececef', limit: 0 },
+  };
+  const spent = { food: 29400, home: 24100, car: 6800, cafe: 9200, kids: 5400, health: 1800, fun: 2000, other: 0 };
+
+  const OPS = [
+    { d: 'Сегодня',  cat: 'food',   t: 'Пятёрочка',      who: 'wife', a: -2340 },
+    { d: 'Сегодня',  cat: 'car',    t: 'Бензин',         who: 'me',   a: -3100 },
+    { d: 'Вчера',    cat: 'cafe',   t: 'Кофе и круассан',who: 'wife', a: -480 },
+    { d: 'Вчера',    cat: 'kids',   t: 'Кружок рисования',who: 'wife',a: -2500 },
+    { d: 'Вчера',    cat: 'other',  t: 'Зарплата',       who: 'me',   a: 95000, income: true },
+    { d: '18 дек',   cat: 'home',   t: 'Электричество',  who: 'me',   a: -2900 },
+    { d: '18 дек',   cat: 'health', t: 'Аптека',         who: 'wife', a: -1800 },
+    { d: '17 дек',   cat: 'fun',    t: 'Кино',           who: 'me',   a: -1200 },
+  ];
+  const WHO = { me: { n: 'Я', c: 'var(--me)' }, wife: { n: 'Жена', c: 'var(--wife)' } };
+  const fmt = n => (n < 0 ? '−' : n > 0 ? '+' : '') + Math.abs(n).toLocaleString('ru-RU') + ' ₽';
+  const fmtPlain = n => n.toLocaleString('ru-RU') + ' ₽';
+
+  function rowHTML(o) {
+    const c = CATS[o.cat], w = WHO[o.who];
+    return `<div class="row">
+      <div class="ico" style="background:${c.bg}">${c.i}</div>
+      <div class="mid"><div class="t">${o.t}</div>
+        <div class="s"><i class="dot" style="background:${w.c}"></i>${w.n} · ${c.n}</div></div>
+      <div class="amt ${o.a > 0 ? 'in' : ''}">${o.a > 0 ? '+' : '−'}${Math.abs(o.a).toLocaleString('ru-RU')} ₽</div>
+    </div>`;
+  }
+
+  function renderRecent() {
+    document.getElementById('recent').innerHTML = OPS.slice(0, 4).map(rowHTML).join('');
+  }
+  function renderAll(f = 'all') {
+    const list = OPS.filter(o => f === 'all' || o.who === f);
+    let html = '', last = '';
+    list.forEach(o => {
+      if (o.d !== last) { html += `<div class="day">${o.d}</div>`; last = o.d; }
+      html += `<div class="card" style="margin-top:6px;padding:0 16px">${rowHTML(o)}</div>`;
+    });
+    document.getElementById('all').innerHTML = html || '<p style="color:var(--muted);margin-top:20px">Пока пусто</p>';
+  }
+  function renderCats() {
+    document.getElementById('cats').innerHTML = Object.entries(CATS)
+      .filter(([k]) => spent[k] > 0)
+      .sort((a, b) => spent[b[0]] - spent[a[0]])
+      .map(([k, c]) => {
+        const s = spent[k], pct = c.limit ? Math.min(100, s / c.limit * 100) : 100;
+        const over = c.limit && s > c.limit * 0.9;
+        return `<div class="cat" style="--c:${c.c}">
+          <div class="head"><span>${c.i} ${c.n}</span><span>${fmtPlain(s)}</span></div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          ${c.limit ? `<div class="lim ${over ? 'over' : ''}">из ${fmtPlain(c.limit)}${over ? ' — почти лимит' : ''}</div>` : ''}
+        </div>`;
+      }).join('');
+  }
+  function renderPicker() {
+    document.getElementById('catPick').innerHTML = Object.entries(CATS)
+      .map(([k, c], i) => `<button data-c="${k}" class="${i === 0 ? 'on' : ''}"><span>${c.i}</span>${c.n}</button>`).join('');
+  }
+
+  // навигация
+  function go(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    document.querySelectorAll('nav button[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === id));
+    document.getElementById('app').scrollTo?.(0, 0);
+  }
+  document.querySelectorAll('nav button[data-s]').forEach(b => b.onclick = () => go(b.dataset.s));
+
+  // фильтр
+  document.getElementById('filters').onclick = e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    document.querySelectorAll('#filters .chip').forEach(x => x.classList.toggle('on', x === c));
+    renderAll(c.dataset.f);
+  };
+
+  // окно добавления
+  const overlay = document.getElementById('overlay');
+  const single = (id, attr) => document.getElementById(id).onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('#' + id + ' button').forEach(x => x.classList.toggle('on', x === b));
+  };
+  ['kind', 'catPick', 'whoPick'].forEach(id => single(id));
+  document.getElementById('addBtn').onclick = () => { overlay.classList.add('open'); document.getElementById('amount').focus(); };
+  document.getElementById('close').onclick = () => overlay.classList.remove('open');
+  overlay.onclick = e => { if (e.target === overlay) overlay.classList.remove('open'); };
+  document.getElementById('save').onclick = () => {
+    overlay.classList.remove('open');
+    const t = document.getElementById('toast');
+    t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800);
+  };
+
+  renderRecent(); renderAll(); renderCats(); renderPicker();
+</script>
+</body>
+</html>

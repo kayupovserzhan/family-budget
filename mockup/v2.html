@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Семейный бюджет — макет 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef1ec;
+    --paper-deep: #dfe5dd;
+    --ink: #16213e;
+    --ink-soft: #5b6479;
+    --me: #2547e0;
+    --wife: #e4457f;
+    --lemon: #e9f46a;
+    --display: "Unbounded", "Onest", system-ui, sans-serif;
+    --text: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: var(--text); color: var(--ink); background: #cfd6cc;
+    display: flex; justify-content: center; font-size: 16px; line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+  :focus-visible { outline: 3px solid var(--me); outline-offset: 2px; border-radius: 4px; }
+
+  .app {
+    position: relative; width: 100%; max-width: 420px; height: 100dvh;
+    background: var(--paper); display: flex; flex-direction: column; overflow: hidden;
+  }
+  @media (min-width: 460px) {
+    body { padding: 24px 0; }
+    .app { height: 860px; border-radius: 36px; box-shadow: 0 24px 60px rgba(22,33,62,.22); }
+  }
+  .scroll { flex: 1; overflow-y: auto; padding: 0 24px 40px; }
+
+  /* месяц */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 26px 0 6px; }
+  .top h1 { font-family: var(--display); font-weight: 500; font-size: 15px; letter-spacing: -.01em; }
+  .top h1 span { color: var(--ink-soft); font-family: var(--text); font-weight: 400; margin-left: 6px; }
+  .top button { width: 40px; height: 40px; font-size: 22px; color: var(--ink-soft); border-radius: 50%; }
+  .top button:hover { background: var(--paper-deep); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* главная: остаток */
+  .left-label { margin-top: 22px; color: var(--ink-soft); font-size: 15px; }
+  .left-sum {
+    font-family: var(--display); font-weight: 600; font-size: clamp(40px, 12.5vw, 52px);
+    letter-spacing: -.04em; line-height: 1.05; margin-top: 4px;
+  }
+  .left-sum small { font-size: .5em; letter-spacing: 0; margin-left: 4px; font-weight: 500; }
+  .left-hint { margin-top: 10px; font-size: 15px; }
+  .left-hint b { background: var(--lemon); padding: 1px 7px; border-radius: 6px; font-weight: 600; white-space: nowrap; }
+
+  /* полоса месяца: главный элемент */
+  .month-strip { margin-top: 34px; }
+  .strip { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+  .day { flex: 1; display: flex; flex-direction: column-reverse; height: 100%; justify-content: flex-start; position: relative; }
+  .day i { display: block; width: 100%; transform-origin: bottom; }
+  .day .m { background: var(--me); border-radius: 0 0 2px 2px; }
+  .day .w { background: var(--wife); border-radius: 2px 2px 0 0; }
+  .day.future::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--paper-deep); border-radius: 2px; }
+  .day.today::before { content: ""; position: absolute; bottom: -9px; left: 0; right: 0; height: 4px; background: var(--ink); border-radius: 2px; }
+  .day .stack { display: flex; flex-direction: column-reverse; margin-top: auto; }
+  .axis { display: flex; justify-content: space-between; margin-top: 16px; font-size: 12px; color: var(--ink-soft); }
+  @media (prefers-reduced-motion: no-preference) {
+    .day .stack { animation: grow .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 22ms); transform-origin: bottom; }
+    @keyframes grow { from { transform: scaleY(0); } }
+  }
+
+  .who-total { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 26px; }
+  .who-total .name { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-soft); }
+  .who-total .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+  .who-total .sum { font-family: var(--display); font-weight: 500; font-size: 19px; letter-spacing: -.02em; margin-top: 4px; }
+
+  h2 { font-family: var(--display); font-weight: 500; font-size: 15px; letter-spacing: -.01em; margin: 40px 0 6px; }
+
+  /* строки операций */
+  .row { display: grid; grid-template-columns: 4px 1fr auto; gap: 14px; align-items: center; padding: 11px 0; }
+  .row .bar { align-self: stretch; background: var(--c); border-radius: 2px; }
+  .row .t { font-weight: 500; }
+  .row .s { font-size: 14px; color: var(--ink-soft); margin-top: 1px; }
+  .row .a { font-weight: 600; white-space: nowrap; }
+  .row .a.in { background: var(--lemon); padding: 2px 8px; border-radius: 6px; }
+  .more { display: block; margin: 8px 0 0 -8px; padding: 10px 8px; font-weight: 600; color: var(--me); }
+
+  /* операции */
+  .tabs { display: flex; gap: 22px; margin-top: 14px; }
+  .tabs button { padding: 8px 0; font-weight: 500; color: var(--ink-soft); border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 7px; }
+  .tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+  .tabs .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .dayhead { display: flex; justify-content: space-between; align-items: baseline; margin-top: 28px; padding-bottom: 4px; }
+  .dayhead b { font-family: var(--display); font-weight: 500; font-size: 14px; }
+  .dayhead span { font-size: 14px; color: var(--ink-soft); }
+  .empty { margin-top: 30px; color: var(--ink-soft); }
+
+  /* статистика */
+  .cat { margin-top: 22px; }
+  .cat .line { display: flex; justify-content: space-between; align-items: baseline; }
+  .cat .line b { font-weight: 600; }
+  .track { height: 10px; background: var(--paper-deep); border-radius: 5px; margin-top: 8px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--ink); border-radius: 5px; }
+  .cat .note { font-size: 14px; color: var(--ink-soft); margin-top: 6px; }
+  .cat .warn { background: var(--lemon); color: var(--ink); padding: 1px 7px; border-radius: 6px; font-weight: 600; margin-left: 6px; }
+  .split { display: flex; height: 18px; gap: 3px; margin-top: 14px; }
+  .split i { display: block; background: var(--c); }
+  .split i:first-child { border-radius: 9px 3px 3px 9px; }
+  .split i:last-child { border-radius: 3px 9px 9px 3px; }
+  .split-legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: 15px; }
+
+  /* навигация */
+  nav { flex: none; display: flex; align-items: center; justify-content: space-around; height: 76px; padding: 0 12px;
+        background: var(--paper); border-top: 1px solid var(--paper-deep); }
+  nav .tab { width: 84px; height: 56px; font-size: 14px; color: var(--ink-soft); font-weight: 500; position: relative; }
+  nav .tab[aria-current="page"] { color: var(--ink); font-weight: 600; }
+  nav .tab[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 20px; height: 4px; margin-left: -10px; background: var(--ink); border-radius: 2px; }
+  nav .add { width: 60px; height: 60px; border-radius: 50%; background: var(--lemon); color: var(--ink);
+             font-size: 34px; line-height: 1; margin-top: -26px; box-shadow: 0 0 0 6px var(--paper); font-weight: 400; }
+  nav .add:hover { filter: brightness(.96); }
+
+  /* добавление */
+  .overlay { position: absolute; inset: 0; background: rgba(22,33,62,.5); display: none; align-items: flex-end; z-index: 20; }
+  .overlay.open { display: flex; }
+  .sheet { background: var(--paper); width: 100%; border-radius: 28px 28px 0 0; padding: 22px 24px 26px; max-height: 94%; overflow-y: auto; }
+  @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .22s ease-out; } @keyframes up { from { transform: translateY(36px); opacity: 0; } } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .sheet-head h3 { font-family: var(--display); font-weight: 500; font-size: 17px; }
+  .sheet-head button { width: 40px; height: 40px; border-radius: 50%; font-size: 20px; color: var(--ink-soft); }
+  .sheet-head button:hover { background: var(--paper-deep); }
+  .kind { display: flex; gap: 20px; margin-top: 10px; }
+  .kind button { padding: 6px 0; color: var(--ink-soft); font-weight: 500; border-bottom: 3px solid transparent; }
+  .kind button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+  .amount { width: 100%; background: none; border: 0; outline: 0; font-family: var(--display); font-weight: 600; font-size: 44px;
+            letter-spacing: -.04em; margin: 16px 0 4px; color: var(--ink); }
+  .amount::placeholder { color: var(--paper-deep); }
+  .amount:focus-visible { outline: 0; }
+  .field-label { font-size: 14px; color: var(--ink-soft); margin: 18px 0 8px; display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { padding: 9px 14px; border-radius: 999px; background: var(--paper-deep); font-weight: 500; font-size: 15px; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .persons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .persons button { padding: 14px; border-radius: 14px; background: var(--paper-deep); font-weight: 600; text-align: left; display: flex; align-items: center; gap: 10px; }
+  .persons .sw { width: 14px; height: 14px; border-radius: 4px; background: var(--c); }
+  .persons button[aria-pressed="true"] { background: var(--c); color: #fff; }
+  .persons button[aria-pressed="true"] .sw { background: #fff; }
+  .note-in { width: 100%; padding: 13px 14px; border: 2px solid var(--paper-deep); border-radius: 12px; background: none; font: inherit; color: var(--ink); }
+  .note-in:focus { outline: 0; border-color: var(--ink); }
+  .save { width: 100%; margin-top: 22px; background: var(--lemon); border-radius: 14px; padding: 16px; font-weight: 700; font-size: 17px; }
+  .save:hover { filter: brightness(.96); }
+  .toast { position: absolute; left: 50%; bottom: 96px; transform: translate(-50%, 8px); background: var(--ink); color: #fff;
+           padding: 11px 20px; border-radius: 999px; font-size: 15px; font-weight: 500; opacity: 0; transition: opacity .25s, transform .25s; z-index: 30; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="scroll" id="scroll">
+    <div class="top">
+      <button aria-label="Предыдущий месяц">‹</button>
+      <h1>Декабрь<span>2026</span></h1>
+      <button aria-label="Следующий месяц">›</button>
+    </div>
+
+    <!-- Главная -->
+    <section class="screen active" id="home" aria-label="Главная">
+      <p class="left-label">Осталось до конца месяца</p>
+      <div class="left-sum">48 300<small>₽</small></div>
+      <p class="left-hint">Можно тратить <b>4 830 ₽ в день</b></p>
+
+      <div class="month-strip">
+        <div class="strip" id="strip" role="img" aria-label="Траты по дням месяца: синим мои, розовым жены"></div>
+        <div class="axis"><span>1 дек</span><span>сегодня, 21</span><span>31 дек</span></div>
+      </div>
+
+      <div class="who-total">
+        <div style="--c:var(--me)"><div class="name"><i class="sw"></i>Я</div><div class="sum">41 200 ₽</div></div>
+        <div style="--c:var(--wife)"><div class="name"><i class="sw"></i>Жена</div><div class="sum">37 500 ₽</div></div>
+      </div>
+
+      <h2>Последние траты</h2>
+      <div id="recent"></div>
+      <button class="more" data-go="list">Все операции</button>
+    </section>
+
+    <!-- Операции -->
+    <section class="screen" id="list" aria-label="Операции">
+      <div class="tabs" id="filters">
+        <button aria-pressed="true" data-f="all">Все</button>
+        <button aria-pressed="false" data-f="me" style="--c:var(--me)"><i class="sw"></i>Я</button>
+        <button aria-pressed="false" data-f="wife" style="--c:var(--wife)"><i class="sw"></i>Жена</button>
+      </div>
+      <div id="all"></div>
+    </section>
+
+    <!-- Статистика -->
+    <section class="screen" id="stats" aria-label="Статистика">
+      <h2 style="margin-top:26px">Кто сколько потратил</h2>
+      <div class="split">
+        <i style="--c:var(--me);flex:52"></i><i style="--c:var(--wife);flex:48"></i>
+      </div>
+      <div class="split-legend">
+        <span style="color:var(--me);font-weight:600">Я, 52%</span>
+        <span style="color:var(--wife);font-weight:600">Жена, 48%</span>
+      </div>
+
+      <h2>По категориям</h2>
+      <div id="cats"></div>
+    </section>
+  </div>
+
+  <nav aria-label="Разделы">
+    <button class="tab" data-go="home" aria-current="page">Главная</button>
+    <button class="tab" data-go="list">Операции</button>
+    <button class="add" id="addBtn" aria-label="Добавить трату">+</button>
+    <button class="tab" data-go="stats">Статистика</button>
+  </nav>
+
+  <!-- Добавление -->
+  <div class="overlay" id="overlay">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h3 id="sheetTitle">Новая трата</h3>
+        <button id="close" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="kind" id="kind">
+        <button aria-pressed="true">Расход</button>
+        <button aria-pressed="false">Доход</button>
+      </div>
+      <input class="amount" id="amount" placeholder="0 ₽" inputmode="numeric" aria-label="Сумма">
+      <span class="field-label">Категория</span>
+      <div class="chips" id="catPick"></div>
+      <span class="field-label">Кто</span>
+      <div class="persons" id="whoPick">
+        <button aria-pressed="true" style="--c:var(--me)"><i class="sw"></i>Я</button>
+        <button aria-pressed="false" style="--c:var(--wife)"><i class="sw"></i>Жена</button>
+      </div>
+      <label class="field-label" for="note">Заметка</label>
+      <input class="note-in" id="note" placeholder="Необязательно">
+      <button class="save" id="save">Добавить</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status">Добавлено</div>
+</div>
+
+<script>
+  const CATS = {
+    food:   { n: 'Продукты',  limit: 35000, spent: 29400 },
+    home:   { n: 'Дом и ЖКХ', limit: 30000, spent: 24100 },
+    cafe:   { n: 'Кафе',      limit: 8000,  spent: 9200 },
+    car:    { n: 'Транспорт', limit: 12000, spent: 6800 },
+    kids:   { n: 'Дети',      limit: 15000, spent: 5400 },
+    fun:    { n: 'Отдых',     limit: 10000, spent: 2000 },
+    health: { n: 'Здоровье',  limit: 6000,  spent: 1800 },
+    other:  { n: 'Другое',    limit: 0,     spent: 0 },
+  };
+  const WHO = { me: { n: 'Я', c: 'var(--me)' }, wife: { n: 'Жена', c: 'var(--wife)' } };
+  const OPS = [
+    { d: 'Сегодня, 21 дек', cat: 'food',   t: 'Пятёрочка',        who: 'wife', a: -2340 },
+    { d: 'Сегодня, 21 дек', cat: 'car',    t: 'Бензин',           who: 'me',   a: -3100 },
+    { d: 'Вчера, 20 дек',   cat: 'cafe',   t: 'Кофе и круассан',  who: 'wife', a: -480 },
+    { d: 'Вчера, 20 дек',   cat: 'kids',   t: 'Кружок рисования', who: 'wife', a: -2500 },
+    { d: 'Вчера, 20 дек',   cat: 'other',  t: 'Зарплата',         who: 'me',   a: 95000 },
+    { d: '18 дек',          cat: 'home',   t: 'Электричество',    who: 'me',   a: -2900 },
+    { d: '18 дек',          cat: 'health', t: 'Аптека',           who: 'wife', a: -1800 },
+    { d: '17 дек',          cat: 'fun',    t: 'Кино',             who: 'me',   a: -1200 },
+  ];
+  // траты по дням 1–21 дек (я / жена)
+  const ME   = [1800,0,2400,3100,900,0,5200,1500,2200,0,2800,1900,5900,0,2100,4200,1200,2900,0,0,3100];
+  const WIFE = [2100,1200,0,1800,2600,900,0,5400,1700,2300,0,1500,2800,1100,0,4980,2000,1800,0,2980,2340];
+
+  const rub = n => Math.abs(n).toLocaleString('ru-RU') + ' ₽';
+
+  function strip() {
+    const max = Math.max(...ME.map((m, i) => m + WIFE[i]));
+    const today = ME.length;
+    let h = '';
+    for (let d = 1; d <= 31; d++) {
+      if (d > today) { h += '<div class="day future"></div>'; continue; }
+      const m = ME[d - 1], w = WIFE[d - 1];
+      h += `<div class="day ${d === today ? 'today' : ''}">
+        <div class="stack" style="--i:${d}">
+          <i class="m" style="height:${m / max * 110}px"></i>
+          <i class="w" style="height:${w / max * 110}px"></i>
+        </div></div>`;
+    }
+    document.getElementById('strip').innerHTML = h;
+  }
+
+  function row(o) {
+    const w = WHO[o.who];
+    return `<div class="row" style="--c:${w.c}">
+      <i class="bar"></i>
+      <div><div class="t">${o.t}</div><div class="s">${w.n}, ${CATS[o.cat].n.toLowerCase()}</div></div>
+      <div class="a ${o.a > 0 ? 'in' : ''}">${o.a > 0 ? '+' : '−'}${rub(o.a)}</div></div>`;
+  }
+  function recent() { document.getElementById('recent').innerHTML = OPS.slice(0, 4).map(row).join(''); }
+  function all(f = 'all') {
+    const list = OPS.filter(o => f === 'all' || o.who === f);
+    if (!list.length) { document.getElementById('all').innerHTML = '<p class="empty">Здесь пока ничего нет. Нажмите «+», чтобы добавить трату.</p>'; return; }
+    const groups = {};
+    list.forEach(o => (groups[o.d] ||= []).push(o));
+    document.getElementById('all').innerHTML = Object.entries(groups).map(([d, ops]) => {
+      const sum = ops.filter(o => o.a < 0).reduce((s, o) => s + o.a, 0);
+      return `<div class="dayhead"><b>${d}</b>${sum ? `<span>−${rub(sum)}</span>` : ''}</div>${ops.map(row).join('')}`;
+    }).join('');
+  }
+  function cats() {
+    document.getElementById('cats').innerHTML = Object.values(CATS).filter(c => c.spent > 0)
+      .sort((a, b) => b.spent - a.spent).map(c => {
+        const pct = Math.min(100, c.spent / c.limit * 100);
+        const over = c.spent > c.limit, near = !over && c.spent > c.limit * .8;
+        return `<div class="cat"><div class="line"><span>${c.n}</span><b>${rub(c.spent)}</b></div>
+          <div class="track"><i style="width:${pct}%"></i></div>
+          <div class="note">из ${rub(c.limit)}${over ? '<span class="warn">лимит превышен</span>' : near ? '<span class="warn">почти лимит</span>' : ''}</div></div>`;
+      }).join('');
+  }
+  function picker() {
+    document.getElementById('catPick').innerHTML = Object.values(CATS)
+      .map((c, i) => `<button aria-pressed="${i === 0}">${c.n}</button>`).join('');
+  }
+
+  // навигация
+  function go(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+    document.querySelectorAll('nav .tab').forEach(b => b.toggleAttribute('aria-current', b.dataset.go === id));
+    document.querySelectorAll('nav .tab').forEach(b => { if (b.dataset.go === id) b.setAttribute('aria-current', 'page'); });
+    document.getElementById('scroll').scrollTop = 0;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+  // выбор в группах (один вариант)
+  function exclusive(id, cb) {
+    document.getElementById(id).addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      document.querySelectorAll('#' + id + ' button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      cb && cb(b);
+    });
+  }
+  exclusive('filters', b => all(b.dataset.f));
+  ['kind', 'catPick', 'whoPick'].forEach(id => exclusive(id));
+
+  // окно добавления
+  const overlay = document.getElementById('overlay');
+  const open = () => { overlay.classList.add('open'); document.getElementById('amount').focus(); };
+  const close = () => { overlay.classList.remove('open'); document.getElementById('addBtn').focus(); };
+  document.getElementById('addBtn').onclick = open;
+  document.getElementById('close').onclick = close;
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('open')) close(); });
+  document.getElementById('save').onclick = () => {
+    close();
+    const t = document.getElementById('toast');
+    t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800);
+  };
+
+  strip(); recent(); all(); cats(); picker();
+</script>
+</body>
+</html>

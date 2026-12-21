@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мой бюджет</title>
+<meta name="theme-color" content="#eef1ec">
+<meta name="description" content="Личный учёт расходов и доходов">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Бюджет">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- Не заполнен config.js -->
+  <section class="gate" data-v="setup" hidden>
+    <h1>Подключите базу</h1>
+    <p class="lead" id="setupText">Откройте файл <code>config.js</code> и вставьте адрес проекта и ключ Supabase.</p>
+  </section>
+
+  <!-- Вход -->
+  <section class="gate" data-v="auth" hidden>
+    <h1 id="authTitle">Войдите в свой бюджет</h1>
+    <p class="lead">Ваши траты видны только вам.</p>
+    <form id="authForm" novalidate>
+      <label class="field-label" for="email">Почта</label>
+      <input class="note-in" id="email" type="email" autocomplete="email" inputmode="email" required>
+      <label class="field-label" for="password">Пароль</label>
+      <input class="note-in" id="password" type="password" autocomplete="current-password" minlength="6" required>
+      <p class="msg err" id="authMsg" role="alert" hidden></p>
+      <button class="save" id="authSubmit" type="submit">Войти</button>
+    </form>
+    <button class="switch" id="authSwitch" type="button">Создать аккаунт</button>
+  </section>
+
+  <!-- Основной экран -->
+  <div class="scroll" id="scroll" data-v="main" hidden>
+    <div class="top">
+      <button id="prevMonth" aria-label="Предыдущий месяц">‹</button>
+      <h1 id="monthTitle"></h1>
+      <button id="nextMonth" aria-label="Следующий месяц">›</button>
+    </div>
+
+    <section class="screen active" id="home" aria-label="Главная">
+      <p class="left-label" id="leftLabel"></p>
+      <div class="left-sum" id="leftSum"></div>
+      <p class="left-hint" id="leftHint"></p>
+
+      <div class="month-strip">
+        <div class="strip" id="strip" role="img" aria-label="Траты по дням месяца"></div>
+        <div class="axis"><span id="axisA"></span><span id="axisB"></span><span id="axisC"></span></div>
+      </div>
+
+      <div class="who-total">
+        <div style="--c:var(--me)"><div class="name"><i class="sw"></i>Потрачено</div><div class="sum" id="spentSum"></div></div>
+        <button class="budget-btn" id="budgetBtn" style="--c:var(--paper-deep)" aria-label="Изменить бюджет месяца">
+          <div class="name"><i class="sw"></i>Бюджет месяца</div><div class="sum" id="budgetSum"></div>
+        </button>
+      </div>
+
+      <h2>Последние операции</h2>
+      <div id="recent"></div>
+      <button class="more" data-go="list">Все операции</button>
+    </section>
+
+    <section class="screen" id="list" aria-label="Операции">
+      <div class="tabs" id="filters">
+        <button aria-pressed="true" data-f="all">Все</button>
+        <button aria-pressed="false" data-f="out">Расходы</button>
+        <button aria-pressed="false" data-f="in">Доходы</button>
+      </div>
+      <div id="all"></div>
+    </section>
+
+    <section class="screen" id="stats" aria-label="Статистика">
+      <h2 style="margin-top:26px">Доходы и расходы</h2>
+      <div id="split"></div>
+      <h2>По категориям</h2>
+      <div id="cats"></div>
+      <p class="acct" id="acct"></p>
+      <button class="logout" id="installBtn" hidden>Установить приложение</button>
+      <button class="logout" id="logout">Выйти</button>
+    </section>
+  </div>
+
+  <nav aria-label="Разделы" data-v="main" hidden>
+    <button class="tab" data-go="home" aria-current="page">Главная</button>
+    <button class="tab" data-go="list">Операции</button>
+    <button class="add" id="addBtn" aria-label="Добавить операцию">+</button>
+    <button class="tab" data-go="stats">Статистика</button>
+  </nav>
+
+  <!-- Добавление операции -->
+  <div class="overlay" id="overlay" data-v="main" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h3 id="sheetTitle">Новая операция</h3>
+        <button id="close" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="kind" id="kind">
+        <button aria-pressed="true" data-k="expense">Расход</button>
+        <button aria-pressed="false" data-k="income">Доход</button>
+      </div>
+      <input class="amount" id="amount" placeholder="0 ₽" inputmode="decimal" autocomplete="off" aria-label="Сумма">
+      <div id="catBlock">
+        <span class="field-label">Категория</span>
+        <div class="chips" id="catPick"></div>
+      </div>
+      <label class="field-label" for="date">Дата</label>
+      <input class="note-in" id="date" type="date">
+      <label class="field-label" for="note">Заметка</label>
+      <input class="note-in" id="note" maxlength="120" placeholder="Необязательно">
+      <p class="msg err" id="addErr" role="alert" hidden></p>
+      <button class="save" id="save">Добавить</button>
+      <button class="del" id="delBtn" type="button" hidden>Удалить</button>
+    </div>
+  </div>
+
+  <!-- Изменение бюджета или лимита -->
+  <div class="overlay" id="valueOverlay" data-v="main" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="valueTitle">
+      <div class="sheet-head">
+        <h3 id="valueTitle"></h3>
+        <button id="valueClose" aria-label="Закрыть">✕</button>
+      </div>
+      <input class="amount" id="valueInput" placeholder="0 ₽" inputmode="decimal" autocomplete="off" aria-label="Сумма">
+      <p class="lead" id="valueHint" style="color:var(--ink-soft);font-size:15px"></p>
+      <p class="msg err" id="valueErr" role="alert" hidden></p>
+      <button class="save" id="valueSave">Сохранить</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
