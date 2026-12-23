@@ -107,6 +107,7 @@ nav .add svg { width: 26px; height: 26px; }
 .overlay.open { display: flex; }
 .sheet { background: var(--bg); width: 100%; border-radius: 20px 20px 0 0; padding: 16px 16px 24px; max-height: 94%; overflow-y: auto; }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .22s ease-out; } @keyframes up { from { transform: translateY(36px); opacity: 0; } } }
+.sheet:focus { outline: none; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; }
 .sheet-head h3 { font-size: 18px; }
 .sheet-head button { width: 36px; height: 36px; border-radius: 50%; background: var(--fill); color: var(--muted); }

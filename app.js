@@ -365,7 +365,8 @@
     $('date').value = op ? op.occurred_on : (date || ymd(now));
     if (op && op.category_id) state.catId = op.category_id;
     showMsg($('addErr'), ''); setKind(op ? op.kind : 'expense'); renderPicker();
-    overlay.classList.add('open'); $('amount').focus();
+    overlay.classList.add('open');
+    const sheet = overlay.querySelector('.sheet'); sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
   }
   const closeAdd = () => { overlay.classList.remove('open'); $('addBtn').focus(); };
   $('addBtn').onclick = () => openAdd();
