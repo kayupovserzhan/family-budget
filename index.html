@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мой бюджет</title>
-<meta name="theme-color" content="#eef1ec">
+<meta name="theme-color" content="#f2f2f7">
 <meta name="description" content="Личный учёт расходов и доходов">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -12,9 +12,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Бюджет">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -44,31 +41,28 @@
   <!-- Основной экран -->
   <div class="scroll" id="scroll" data-v="main" hidden>
     <div class="top">
-      <button id="prevMonth" aria-label="Предыдущий месяц">‹</button>
       <h1 id="monthTitle"></h1>
+      <button id="prevMonth" aria-label="Предыдущий месяц">‹</button>
       <button id="nextMonth" aria-label="Следующий месяц">›</button>
     </div>
 
-    <section class="screen active" id="home" aria-label="Главная">
-      <p class="left-label" id="leftLabel"></p>
-      <div class="left-sum" id="leftSum"></div>
-      <p class="left-hint" id="leftHint"></p>
-
-      <div class="month-strip">
-        <div class="strip" id="strip" role="img" aria-label="Траты по дням месяца"></div>
-        <div class="axis"><span id="axisA"></span><span id="axisB"></span><span id="axisC"></span></div>
+    <section class="screen active" id="home" aria-label="Обзор">
+      <div class="box summary">
+        <p class="muted" id="leftLabel"></p>
+        <div class="big" id="leftSum"></div>
+        <div class="bar" id="budgetBar"><i></i></div>
+        <div class="summary-row">
+          <span class="muted" id="spentSum"></span>
+          <button class="link" id="budgetBtn"></button>
+        </div>
+        <p class="muted" id="leftHint"></p>
       </div>
 
-      <div class="who-total">
-        <div style="--c:var(--me)"><div class="name"><i class="sw"></i>Потрачено</div><div class="sum" id="spentSum"></div></div>
-        <button class="budget-btn" id="budgetBtn" style="--c:var(--paper-deep)" aria-label="Изменить бюджет месяца">
-          <div class="name"><i class="sw"></i>Бюджет месяца</div><div class="sum" id="budgetSum"></div>
-        </button>
-      </div>
+      <h2 id="homeCatsTitle">Категории</h2>
+      <div class="box" id="homeCats"></div>
 
       <h2>Последние операции</h2>
-      <div id="recent"></div>
-      <button class="more" data-go="list">Все операции</button>
+      <div class="box" id="recent"></div>
     </section>
 
     <section class="screen" id="list" aria-label="Операции">
@@ -80,22 +74,33 @@
       <div id="all"></div>
     </section>
 
-    <section class="screen" id="stats" aria-label="Статистика">
-      <h2 style="margin-top:26px">Доходы и расходы</h2>
-      <div id="split"></div>
+    <section class="screen" id="calendar" aria-label="Календарь">
+      <div class="box cal-box"><div class="cal" id="cal"></div></div>
+      <h2 id="dayTitle"></h2>
+      <div class="box" id="dayOps"></div>
+    </section>
+
+    <section class="screen" id="stats" aria-label="Отчёт">
+      <h2>Доходы и расходы</h2>
+      <div class="box" id="split"></div>
       <h2>По категориям</h2>
-      <div id="cats"></div>
-      <p class="acct" id="acct"></p>
-      <button class="logout" id="installBtn" hidden>Установить приложение</button>
-      <button class="logout" id="logout">Выйти</button>
+      <div class="box" id="cats"></div>
+      <div class="box acct-box">
+        <p class="muted" id="acct"></p>
+        <button class="op" id="installBtn" hidden>Установить приложение</button>
+        <button class="op" id="logout">Выйти</button>
+      </div>
     </section>
   </div>
 
   <nav aria-label="Разделы" data-v="main" hidden>
-    <button class="tab" data-go="home" aria-current="page">Главная</button>
+    <button class="tab" data-go="home" aria-current="page">Обзор</button>
     <button class="tab" data-go="list">Операции</button>
-    <button class="add" id="addBtn" aria-label="Добавить операцию">+</button>
-    <button class="tab" data-go="stats">Статистика</button>
+    <button class="add" id="addBtn" aria-label="Добавить операцию">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>
+    </button>
+    <button class="tab" data-go="calendar">Календарь</button>
+    <button class="tab" data-go="stats">Отчёт</button>
   </nav>
 
   <!-- Добавление операции -->
@@ -109,7 +114,7 @@
         <button aria-pressed="true" data-k="expense">Расход</button>
         <button aria-pressed="false" data-k="income">Доход</button>
       </div>
-      <input class="amount" id="amount" placeholder="0 ₽" inputmode="decimal" autocomplete="off" aria-label="Сумма">
+      <input class="amount" id="amount" placeholder="0 ₸" inputmode="decimal" autocomplete="off" aria-label="Сумма">
       <div id="catBlock">
         <span class="field-label">Категория</span>
         <div class="chips" id="catPick"></div>
@@ -131,8 +136,8 @@
         <h3 id="valueTitle"></h3>
         <button id="valueClose" aria-label="Закрыть">✕</button>
       </div>
-      <input class="amount" id="valueInput" placeholder="0 ₽" inputmode="decimal" autocomplete="off" aria-label="Сумма">
-      <p class="lead" id="valueHint" style="color:var(--ink-soft);font-size:15px"></p>
+      <input class="amount" id="valueInput" placeholder="0 ₸" inputmode="decimal" autocomplete="off" aria-label="Сумма">
+      <p id="valueHint"></p>
       <p class="msg err" id="valueErr" role="alert" hidden></p>
       <button class="save" id="valueSave">Сохранить</button>
     </div>

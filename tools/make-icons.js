@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const COBALT = [0x25, 0x47, 0xe0], LEMON = [0xe9, 0xf4, 0x6a], PAPER = [0xee, 0xf1, 0xec];
+const BLUE = [0x00, 0x7a, 0xff], WHITE = [0xff, 0xff, 0xff];
 
 // Столбики в безопасной зоне (центральные ~60%), чтобы иконка не обрезалась маской Android
 const heights = [0.22, 0.36, 0.28, 0.5, 0.32];
@@ -22,12 +22,12 @@ function inBar(x, y, left, top, w, bottom) {
 function colorAt(x, y) {
   for (let i = 0; i < heights.length; i++) {
     const left = x0 + i * (BAR_W + GAP);
-    if (inBar(x, y, left, BASE_Y - heights[i], BAR_W, BASE_Y)) return LEMON;
+    if (inBar(x, y, left, BASE_Y - heights[i], BAR_W, BASE_Y)) return WHITE;
   }
   // отметка «сегодня» под последним столбиком
   const last = x0 + (heights.length - 1) * (BAR_W + GAP);
-  if (x >= last && x <= last + BAR_W && y >= BASE_Y + 0.03 && y <= BASE_Y + 0.055) return PAPER;
-  return COBALT;
+  if (x >= last && x <= last + BAR_W && y >= BASE_Y + 0.03 && y <= BASE_Y + 0.055) return WHITE;
+  return BLUE;
 }
 
 function crc32(buf) {

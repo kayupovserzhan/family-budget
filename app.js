@@ -11,11 +11,11 @@
   // ---------- вспомогательные ----------
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const rubNum = minor => {
+  const amountText = minor => {
     const frac = Math.abs(minor) % 100 !== 0;
     return (Math.abs(minor) / 100).toLocaleString('ru-RU', { minimumFractionDigits: frac ? 2 : 0, maximumFractionDigits: 2 });
   };
-  const rub = minor => rubNum(minor) + ' ₽';
+  const money = minor => amountText(minor) + ' ₸';
   function parseMoney(str) {
     const s = String(str).replace(/\s/g, '').replace(',', '.');
     if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
@@ -53,7 +53,7 @@
     user: null, cats: [], budget: 0, ops: [],
     year: now.getFullYear(), month: now.getMonth(),
     filter: 'all', kind: 'expense', catId: null, editId: null,
-    valueMode: null,
+    valueMode: null, day: null,
   };
   const catName = id => (state.cats.find(c => c.id === id) || {}).name || 'Без категории';
   const isCurrentMonth = () => state.year === now.getFullYear() && state.month === now.getMonth();
@@ -171,105 +171,131 @@
   function renderAll() {
     $('monthTitle').innerHTML = `${MONTHS[state.month]}<span>${state.year}</span>`;
     const s = sums();
-    renderHome(s); renderStrip(s); renderRecent(); renderList(); renderStats(s);
+    renderHome(s); renderCalendar(s); renderList(); renderStats(s);
+  }
+
+  const emptyText = 'В этом месяце пока нет операций. Нажмите «+», чтобы добавить первую.';
+  const emptyRow = text => `<p class="empty">${text}</p>`;
+  const daysInMonth = () => new Date(state.year, state.month + 1, 0).getDate();
+  function dayWord(iso) {
+    const d = new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+    const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - d) / 864e5);
+    return diff === 0 ? 'сегодня' : diff === 1 ? 'вчера' : `${d.getDate()} ${MON[d.getMonth()]}`;
+  }
+  function dayLabel(iso) {
+    const word = dayWord(iso), short = `${+iso.slice(8, 10)} ${MON[+iso.slice(5, 7) - 1]}`;
+    return word === 'сегодня' || word === 'вчера' ? `${word[0].toUpperCase()}${word.slice(1)}, ${short}` : short;
+  }
+
+  function opRow(o, withDate) {
+    const title = o.note || catName(o.category_id);
+    const sub = [o.note ? catName(o.category_id) : '', withDate ? dayWord(o.occurred_on) : ''].filter(Boolean).join(', ');
+    const inc = o.kind === 'income';
+    return `<button class="op" data-id="${esc(o.id)}" aria-label="Изменить: ${esc(title)}, ${esc(money(o.amount_minor))}">
+      <span>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
+      <span class="a ${inc ? 'in' : ''}">${inc ? '+' : '−'}${esc(money(o.amount_minor))}</span></button>`;
+  }
+
+  function categoryRows(s) {
+    return Object.entries(s.byCat).map(([id, spent]) => {
+      const c = state.cats.find(x => x.id === id);
+      return { id, name: c ? c.name : 'Без категории', spent, limit: c ? Number(c.monthly_limit_minor) : 0, editable: !!c };
+    }).sort((a, b) => b.spent - a.spent);
   }
 
   function renderHome(s) {
-    const dim = new Date(state.year, state.month + 1, 0).getDate();
     const cur = isCurrentMonth();
-    $('spentSum').textContent = rub(s.spent);
-    $('budgetSum').textContent = state.budget ? rub(state.budget) : 'Не задан';
+    const left = state.budget - s.spent;
+    const bar = $('budgetBar');
+    bar.hidden = !state.budget;
+    $('leftSum').classList.toggle('neg', !!state.budget && left < 0);
+    $('budgetBtn').textContent = state.budget ? `из ${money(state.budget)}` : 'Задать бюджет';
+    $('budgetBtn').setAttribute('aria-label', state.budget ? `Изменить бюджет месяца: ${money(state.budget)}` : 'Задать бюджет месяца');
+    $('leftHint').textContent = '';
     if (!state.budget) {
       $('leftLabel').textContent = 'Потрачено за месяц';
-      $('leftSum').innerHTML = `${rubNum(s.spent)}<small>₽</small>`;
-      $('leftHint').innerHTML = 'Задайте бюджет, чтобы видеть остаток. Нажмите на «Бюджет месяца».';
-      return;
+      $('leftSum').textContent = money(s.spent);
+      $('spentSum').textContent = 'Бюджет не задан';
+    } else {
+      $('leftLabel').textContent = left >= 0 ? 'Остаток' : 'Бюджет превышен на';
+      $('leftSum').textContent = money(left);
+      $('spentSum').textContent = `Потрачено ${money(s.spent)}`;
+      const fill = bar.firstElementChild;
+      fill.style.width = Math.min(100, s.spent / state.budget * 100) + '%';
+      fill.className = left < 0 ? 'over' : '';
+      const daysAfterToday = daysInMonth() - now.getDate();
+      if (cur && left > 0 && daysAfterToday > 0) {
+        $('leftHint').textContent = `Можно тратить ${money(Math.floor(left / daysAfterToday / 100) * 100)} в день`;
+      }
     }
-    const left = state.budget - s.spent;
-    $('leftLabel').textContent = left >= 0 ? (cur ? 'Осталось до конца месяца' : 'Не потрачено из бюджета') : 'Бюджет превышен на';
-    $('leftSum').innerHTML = `${rubNum(left)}<small>₽</small>`;
-    const daysAfterToday = dim - now.getDate();
-    if (cur && left > 0 && daysAfterToday > 0) {
-      $('leftHint').innerHTML = `Можно тратить <b>${esc(rub(Math.floor(left / daysAfterToday / 100) * 100))} в день</b>`;
-    } else if (left < 0) {
-      $('leftHint').innerHTML = `Потрачено <b>${esc(rub(s.spent))}</b> при бюджете ${esc(rub(state.budget))}`;
-    } else $('leftHint').textContent = '';
+    const top = categoryRows(s).slice(0, 3);
+    $('homeCatsTitle').hidden = !top.length;
+    $('homeCats').innerHTML = top.map(r => `<div class="op"><span>${esc(r.name)}</span><span class="a">${esc(money(r.spent))}</span></div>`).join('');
+    $('recent').innerHTML = state.ops.length
+      ? state.ops.slice(0, 4).map(o => opRow(o, true)).join('') + '<button class="link" data-go="list">Все операции</button>'
+      : emptyRow(emptyText);
   }
 
-  function renderStrip(s) {
-    const dim = new Date(state.year, state.month + 1, 0).getDate();
-    const cur = isCurrentMonth();
-    const future = new Date(state.year, state.month, 1) > now;
-    const today = cur ? now.getDate() : (future ? 0 : dim);
+  // выбранный в календаре день: заданный пользователем, иначе сегодня или последний день с операциями
+  function selectedDay() {
+    if (state.day) return Math.min(state.day, daysInMonth());
+    if (isCurrentMonth()) return now.getDate();
+    return state.ops.length ? +state.ops[0].occurred_on.slice(8, 10) : 1;
+  }
+  const isoDay = d => ymd(new Date(state.year, state.month, d));
+
+  function renderCalendar(s) {
+    const dim = daysInMonth(), sel = selectedDay(), todayIso = ymd(now);
+    const offset = (new Date(state.year, state.month, 1).getDay() + 6) % 7; // неделя с понедельника
     const max = Math.max(1, ...Object.values(s.byDay));
-    let h = '';
+    let h = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map(d => `<span class="wd">${d}</span>`).join('') + '<span></span>'.repeat(offset);
     for (let d = 1; d <= dim; d++) {
-      if (d > today) { h += '<div class="day future"></div>'; continue; }
-      const m = s.byDay[d] || 0;
-      const px = m ? Math.max(m / max * 110, 3) : 0;
-      h += `<div class="day ${cur && d === today ? 'today' : ''}"><div class="stack" style="--i:${d}">` +
-        `<i class="m" style="height:${px}px;border-radius:3px 3px 2px 2px"></i></div></div>`;
+      const spent = s.byDay[d] || 0, iso = isoDay(d);
+      const level = spent ? Math.max(1, Math.ceil(spent / max * 4)) : 0;
+      const cls = [level ? 'l' + level : (iso > todayIso ? 'future' : ''), iso === todayIso ? 'today' : ''].filter(Boolean).join(' ');
+      h += `<button class="${cls}" data-day="${d}" aria-pressed="${d === sel}" aria-label="${d} ${MON[state.month]}, ${spent ? 'потрачено ' + money(spent) : 'трат нет'}">${d}</button>`;
     }
-    $('strip').innerHTML = h;
-    $('axisA').textContent = `1 ${MON[state.month]}`;
-    $('axisB').textContent = cur ? `сегодня, ${now.getDate()}` : '';
-    $('axisC').textContent = `${dim} ${MON[state.month]}`;
+    $('cal').innerHTML = h;
+
+    const ops = state.ops.filter(o => +o.occurred_on.slice(8, 10) === sel);
+    const sum = s.byDay[sel] || 0;
+    $('dayTitle').innerHTML = `${esc(dayLabel(isoDay(sel)))}${sum ? `<span>−${esc(money(sum))}</span>` : ''}`;
+    $('dayOps').innerHTML = (ops.length ? ops.map(o => opRow(o, false)).join('') : emptyRow('В этот день операций нет.'))
+      + '<button class="link" data-add-day>Добавить за этот день</button>';
   }
 
-  function opRow(o, interactive) {
-    const title = o.note || catName(o.category_id);
-    const sub = o.note ? catName(o.category_id) : '';
-    const inc = o.kind === 'income';
-    const inner = `<i class="bar"></i>
-      <div><div class="t">${esc(title)}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div>
-      <div class="a ${inc ? 'in' : ''}">${inc ? '+' : '−'}${esc(rub(o.amount_minor))}</div>`;
-    const style = `style="--c:${inc ? 'var(--lemon)' : 'var(--me)'}"`;
-    return interactive
-      ? `<button class="row btn" ${style} data-id="${esc(o.id)}" aria-label="Изменить: ${esc(title)}">${inner}</button>`
-      : `<div class="row" ${style}>${inner}</div>`;
-  }
-  const emptyText = 'В этом месяце пока нет операций. Нажмите «+», чтобы добавить первую.';
-  function renderRecent() {
-    $('recent').innerHTML = state.ops.length ? state.ops.slice(0, 4).map(o => opRow(o, false)).join('') : `<p class="empty">${emptyText}</p>`;
-  }
-  function dayLabel(iso) {
-    const d = new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
-    const short = `${d.getDate()} ${MON[d.getMonth()]}`;
-    const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - d) / 864e5);
-    return diff === 0 ? `Сегодня, ${short}` : diff === 1 ? `Вчера, ${short}` : short;
-  }
   function renderList() {
     const f = state.filter;
     const list = state.ops.filter(o => f === 'all' || (f === 'in' ? o.kind === 'income' : o.kind === 'expense'));
-    if (!list.length) { $('all').innerHTML = `<p class="empty">${state.ops.length ? 'Здесь ничего нет.' : emptyText}</p>`; return; }
+    if (!list.length) {
+      $('all').innerHTML = `<h2></h2><div class="box">${emptyRow(state.ops.length ? 'Здесь ничего нет.' : emptyText)}</div>`;
+      return;
+    }
     const groups = new Map();
     list.forEach(o => { if (!groups.has(o.occurred_on)) groups.set(o.occurred_on, []); groups.get(o.occurred_on).push(o); });
     $('all').innerHTML = [...groups].map(([d, ops]) => {
       const sum = ops.filter(o => o.kind === 'expense').reduce((a, o) => a + o.amount_minor, 0);
-      return `<div class="dayhead"><b>${esc(dayLabel(d))}</b>${sum ? `<span>−${esc(rub(sum))}</span>` : ''}</div>${ops.map(o => opRow(o, true)).join('')}`;
+      return `<h2>${esc(dayLabel(d))}${sum ? `<span>−${esc(money(sum))}</span>` : ''}</h2><div class="box">${ops.map(o => opRow(o, false)).join('')}</div>`;
     }).join('');
   }
+
   function renderStats(s) {
     $('split').innerHTML = (s.income || s.spent)
-      ? `<div class="split"><i style="--c:var(--lemon);flex:${s.income || 0.001}"></i><i style="--c:var(--me);flex:${s.spent || 0.001}"></i></div>
-         <div class="split-legend"><span style="font-weight:600">Доход ${esc(rub(s.income))}</span><span style="color:var(--me);font-weight:600">Расход ${esc(rub(s.spent))}</span></div>`
-      : `<p class="empty" style="margin-top:12px">${emptyText}</p>`;
-
-    const rows = Object.entries(s.byCat).map(([id, spent]) => {
-      const c = state.cats.find(x => x.id === id);
-      return { id, name: c ? c.name : 'Без категории', spent, limit: c ? Number(c.monthly_limit_minor) : 0, editable: !!c };
-    }).sort((a, b) => b.spent - a.spent);
+      ? `<div class="op"><span>Доходы</span><span class="a in">${esc(money(s.income))}</span></div>
+         <div class="op"><span>Расходы</span><span class="a">${esc(money(s.spent))}</span></div>`
+      : emptyRow(emptyText);
+    const rows = categoryRows(s);
     const maxSpent = Math.max(1, ...rows.map(r => r.spent));
     $('cats').innerHTML = rows.map(r => {
       const pct = r.limit ? Math.min(100, r.spent / r.limit * 100) : r.spent / maxSpent * 100;
       const over = r.limit && r.spent > r.limit, near = r.limit && !over && r.spent > r.limit * .8;
       const note = r.limit
-        ? `из ${esc(rub(r.limit))}${over ? '<span class="warn">лимит превышен</span>' : near ? '<span class="warn">почти лимит</span>' : ''}`
-        : (r.editable ? 'Задать лимит' : '');
-      const body = `<div class="line"><span>${esc(r.name)}</span><b>${esc(rub(r.spent))}</b></div>
-        <div class="track"><i style="width:${pct}%"></i></div>${note ? `<div class="note">${note}</div>` : ''}`;
+        ? `<span class="note">из ${esc(money(r.limit))}${over ? '<span class="over">лимит превышен</span>' : near ? '<span class="near">почти лимит</span>' : ''}</span>`
+        : (r.editable ? '<span class="note set">Задать лимит</span>' : '');
+      const body = `<span class="line"><span>${esc(r.name)}</span><span>${esc(money(r.spent))}</span></span>
+        <span class="bar" style="display:block"><i class="${over ? 'over' : ''}" style="width:${pct}%"></i></span>${note}`;
       return r.editable ? `<button class="cat" data-cat="${esc(r.id)}">${body}</button>` : `<div class="cat">${body}</div>`;
-    }).join('') || '';
+    }).join('') || emptyRow('Расходов пока нет.');
     $('acct').textContent = state.user ? `Вы вошли как ${state.user.email}` : '';
   }
 
@@ -285,7 +311,7 @@
 
   async function shiftMonth(delta) {
     const d = new Date(state.year, state.month + delta, 1);
-    state.year = d.getFullYear(); state.month = d.getMonth();
+    state.year = d.getFullYear(); state.month = d.getMonth(); state.day = null;
     try { await loadMonth(); } catch (err) { toast(dbMessage(err, 'Не удалось загрузить месяц.'), 6000); }
   }
   $('prevMonth').onclick = () => shiftMonth(-1);
@@ -297,15 +323,17 @@
     state.filter = b.dataset.f; renderList();
   });
 
-  // нажатие на операцию открывает правку
-  $('all').addEventListener('click', e => {
-    const b = e.target.closest('.row.btn'); if (!b) return;
-    const o = state.ops.find(x => x.id === b.dataset.id);
-    if (o) openAdd(o);
+  // нажатия внутри экранов: операция открывает правку, день в календаре выбирается
+  $('scroll').addEventListener('click', e => {
+    const row = e.target.closest('button.op[data-id]');
+    if (row) { const o = state.ops.find(x => x.id === row.dataset.id); if (o) openAdd(o); return; }
+    const day = e.target.closest('[data-day]');
+    if (day) { state.day = +day.dataset.day; renderCalendar(sums()); $('cal').querySelector(`[data-day="${state.day}"]`).focus(); return; }
+    if (e.target.closest('[data-add-day]')) openAdd(null, isoDay(selectedDay()));
   });
   $('delBtn').onclick = async () => {
     const o = state.ops.find(x => x.id === state.editId); if (!o) return;
-    if (!confirm(`Удалить «${o.note || catName(o.category_id)}», ${rub(o.amount_minor)}?`)) return;
+    if (!confirm(`Удалить «${o.note || catName(o.category_id)}», ${money(o.amount_minor)}?`)) return;
     const { error } = await db.from('transactions').delete().eq('id', o.id);
     if (error) { showMsg($('addErr'), dbMessage(error, 'Не удалось удалить.')); return; }
     closeAdd(); toast('Удалено'); loadMonth();
@@ -327,14 +355,14 @@
     state.catId = b.dataset.id; renderPicker();
   });
   // op задан — правка существующей операции, иначе новая
-  function openAdd(op) {
+  function openAdd(op, date) {
     state.editId = op ? op.id : null;
     $('sheetTitle').textContent = op ? 'Изменить операцию' : 'Новая операция';
     $('save').textContent = op ? 'Сохранить' : 'Добавить';
     $('delBtn').hidden = !op;
     $('amount').value = op ? String(op.amount_minor / 100).replace('.', ',') : '';
     $('note').value = op ? (op.note || '') : '';
-    $('date').value = op ? op.occurred_on : ymd(now);
+    $('date').value = op ? op.occurred_on : (date || ymd(now));
     if (op && op.category_id) state.catId = op.category_id;
     showMsg($('addErr'), ''); setKind(op ? op.kind : 'expense'); renderPicker();
     overlay.classList.add('open'); $('amount').focus();
@@ -362,7 +390,7 @@
     btn.disabled = false;
     if (error) { showMsg($('addErr'), dbMessage(error, editing ? 'Не удалось сохранить.' : 'Не удалось добавить.')); return; }
     closeAdd(); toast(editing ? 'Сохранено' : 'Добавлено');
-    state.year = +date.slice(0, 4); state.month = +date.slice(5, 7) - 1;
+    state.year = +date.slice(0, 4); state.month = +date.slice(5, 7) - 1; state.day = +date.slice(8, 10);
     loadMonth();
   };
 
@@ -386,7 +414,7 @@
   $('valueSave').onclick = async () => {
     const raw = $('valueInput').value.trim();
     const v = raw === '' ? 0 : parseMoney(raw);
-    if (Number.isNaN(v)) { showMsg($('valueErr'), 'Введите сумму, например 60000.'); return; }
+    if (Number.isNaN(v)) { showMsg($('valueErr'), 'Введите сумму, например 300000.'); return; }
     const btn = $('valueSave'); btn.disabled = true;
     let error;
     if (state.valueMode === 'budget') {

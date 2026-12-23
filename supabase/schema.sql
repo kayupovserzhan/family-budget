@@ -1,6 +1,6 @@
 -- Схема «Мой бюджет». Выполнить один раз в Supabase: SQL Editor → New query → Run.
 -- Каждый пользователь видит только свои данные (Row Level Security).
--- Суммы хранятся в копейках (целое число), чтобы не было ошибок округления.
+-- Суммы хранятся в тиынах (целое число), чтобы не было ошибок округления.
 
 -- Бюджет месяца: одна строка на пользователя
 create table if not exists public.profiles (
@@ -33,6 +33,14 @@ create table if not exists public.transactions (
 
 create index if not exists transactions_user_date_idx
   on public.transactions (user_id, occurred_on desc);
+
+-- Права для вошедших пользователей. В новых проектах Supabase таблицы, созданные
+-- через SQL, не получают их автоматически, и тогда запросы заканчиваются ошибкой 403.
+-- Анонимным посетителям доступ не выдаём.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete
+  on public.profiles, public.categories, public.transactions
+  to authenticated;
 
 -- Защита данных: пользователь работает только со своими строками
 alter table public.profiles     enable row level security;

@@ -1,7 +1,7 @@
 // Service worker: оболочка приложения открывается без сети.
 // Данные из Supabase не кэшируются: запросы к базе идут напрямую.
 // При изменении файлов приложения увеличьте номер версии, чтобы телефон обновил кэш.
-const CACHE = 'budget-v2';
+const CACHE = 'budget-v4';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'config.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
