@@ -53,8 +53,12 @@
     user: null, cats: [], budget: 0, ops: [],
     year: now.getFullYear(), month: now.getMonth(),
     filter: 'all', kind: 'expense', catId: null, editId: null,
-    valueMode: null, day: null,
+    valueMode: null, day: null, hideIncome: false,
   };
+  // настройка хранится на устройстве; в приватном режиме хранилище может быть недоступно
+  try { state.hideIncome = localStorage.getItem('hideIncome') === '1'; } catch {}
+  const incomeText = minor => state.hideIncome ? '•••••• ₸' : money(minor);
+  const opAmount = o => o.kind === 'income' ? incomeText(o.amount_minor) : money(o.amount_minor);
   const catName = id => (state.cats.find(c => c.id === id) || {}).name || 'Без категории';
   const isCurrentMonth = () => state.year === now.getFullYear() && state.month === now.getMonth();
 
@@ -191,9 +195,9 @@
     const title = o.note || catName(o.category_id);
     const sub = [o.note ? catName(o.category_id) : '', withDate ? dayWord(o.occurred_on) : ''].filter(Boolean).join(', ');
     const inc = o.kind === 'income';
-    return `<button class="op" data-id="${esc(o.id)}" aria-label="Изменить: ${esc(title)}, ${esc(money(o.amount_minor))}">
+    return `<button class="op" data-id="${esc(o.id)}" aria-label="Изменить: ${esc(title)}, ${inc && state.hideIncome ? 'сумма скрыта' : esc(money(o.amount_minor))}">
       <span>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
-      <span class="a ${inc ? 'in' : ''}">${inc ? '+' : '−'}${esc(money(o.amount_minor))}</span></button>`;
+      <span class="a ${inc ? 'in' : ''}">${inc ? '+' : '−'}${esc(opAmount(o))}</span></button>`;
   }
 
   function categoryRows(s) {
@@ -281,7 +285,7 @@
 
   function renderStats(s) {
     $('split').innerHTML = (s.income || s.spent)
-      ? `<div class="op"><span>Доходы</span><span class="a in">${esc(money(s.income))}</span></div>
+      ? `<div class="op"><span>Доходы</span><span class="a in">${esc(incomeText(s.income))}</span></div>
          <div class="op"><span>Расходы</span><span class="a">${esc(money(s.spent))}</span></div>`
       : emptyRow(emptyText);
     const rows = categoryRows(s);
@@ -298,6 +302,20 @@
     }).join('') || emptyRow('Расходов пока нет.');
     $('acct').textContent = state.user ? `Вы вошли как ${state.user.email}` : '';
   }
+
+  // ---------- скрытие доходов ----------
+  const eye = $('hideIncome');
+  const showEyeState = () => {
+    eye.setAttribute('aria-pressed', state.hideIncome);
+    eye.setAttribute('aria-label', state.hideIncome ? 'Показать доходы' : 'Скрыть доходы');
+  };
+  showEyeState();
+  eye.onclick = () => {
+    state.hideIncome = !state.hideIncome;
+    try { localStorage.setItem('hideIncome', state.hideIncome ? '1' : '0'); } catch {}
+    showEyeState(); renderAll();
+    toast(state.hideIncome ? 'Доходы скрыты' : 'Доходы показаны');
+  };
 
   // ---------- навигация ----------
   function go(id) {
@@ -333,7 +351,7 @@
   });
   $('delBtn').onclick = async () => {
     const o = state.ops.find(x => x.id === state.editId); if (!o) return;
-    if (!confirm(`Удалить «${o.note || catName(o.category_id)}», ${money(o.amount_minor)}?`)) return;
+    if (!confirm(`Удалить «${o.note || catName(o.category_id)}», ${opAmount(o)}?`)) return;
     const { error } = await db.from('transactions').delete().eq('id', o.id);
     if (error) { showMsg($('addErr'), dbMessage(error, 'Не удалось удалить.')); return; }
     closeAdd(); toast('Удалено'); loadMonth();
