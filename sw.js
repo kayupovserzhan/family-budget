@@ -1,7 +1,7 @@
 // Service worker: оболочка приложения открывается без сети.
 // Данные из Supabase не кэшируются: запросы к базе идут напрямую.
 // При изменении файлов приложения увеличьте номер версии, чтобы телефон обновил кэш.
-const CACHE = 'budget-v7';
+const CACHE = 'budget-v8';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'config.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
@@ -10,7 +10,7 @@ const SHELL = [
 const STATIC_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -28,19 +28,33 @@ self.addEventListener('fetch', e => {
   const sameOrigin = url.origin === self.location.origin;
   if (!sameOrigin && !STATIC_HOSTS.includes(url.hostname)) return; // Supabase и всё прочее: напрямую
 
-  // Сначала кэш, параллельно обновляем его из сети (следующий запуск получит свежую версию)
+  // Файлы приложения: сначала сеть, чтобы страница и стили всегда были одной версии.
+  // Кэш нужен, только когда сети нет.
+  if (sameOrigin) {
+    e.respondWith(
+      caches.open(CACHE).then(async cache => {
+        try {
+          const res = await fetch(req, { cache: 'no-cache' });
+          if (res.ok) await cache.put(req, res.clone());
+          return res;
+        } catch {
+          const cached = await cache.match(req, { ignoreSearch: true })
+            || (req.mode === 'navigate' && await cache.match('index.html'));
+          return cached || new Response('', { status: 504 });
+        }
+      })
+    );
+    return;
+  }
+
+  // Библиотека и шрифты меняются редко: сначала кэш
   e.respondWith(
     caches.open(CACHE).then(async cache => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req).then(res => {
-        if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
-        return res;
-      }).catch(() => null);
-      if (cached) { e.waitUntil(network); return cached; }
-      const res = await network;
-      if (res) return res;
-      if (req.mode === 'navigate') return cache.match('index.html');
-      return new Response('', { status: 504 });
+      const cached = await cache.match(req);
+      if (cached) return cached;
+      const res = await fetch(req);
+      if (res.ok || res.type === 'opaque') await cache.put(req, res.clone());
+      return res;
     })
   );
 });

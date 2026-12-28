@@ -192,8 +192,8 @@
   }
 
   function opRow(o, withDate) {
-    const title = o.note || catName(o.category_id);
-    const sub = [o.note ? catName(o.category_id) : '', withDate ? dayWord(o.occurred_on) : ''].filter(Boolean).join(', ');
+    const title = o.note || (o.kind === 'income' ? 'Доход' : catName(o.category_id));
+    const sub = [o.note ? (o.kind === 'income' ? 'Доход' : catName(o.category_id)) : '', withDate ? dayWord(o.occurred_on) : ''].filter(Boolean).join(', ');
     const inc = o.kind === 'income';
     return `<button class="op" data-id="${esc(o.id)}" aria-label="Изменить: ${esc(title)}, ${inc && state.hideIncome ? 'сумма скрыта' : esc(money(o.amount_minor))}">
       <span>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
@@ -351,7 +351,7 @@
   });
   $('delBtn').onclick = async () => {
     const o = state.ops.find(x => x.id === state.editId); if (!o) return;
-    if (!confirm(`Удалить «${o.note || catName(o.category_id)}», ${opAmount(o)}?`)) return;
+    if (!confirm(`Удалить «${o.note || (o.kind === 'income' ? 'Доход' : catName(o.category_id))}», ${opAmount(o)}?`)) return;
     const { error } = await db.from('transactions').delete().eq('id', o.id);
     if (error) { showMsg($('addErr'), dbMessage(error, 'Не удалось удалить.')); return; }
     closeAdd(); toast('Удалено'); loadMonth();
