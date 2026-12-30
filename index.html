@@ -122,6 +122,13 @@
       <div id="catBlock">
         <span class="field-label">Категория</span>
         <div class="chips" id="catPick"></div>
+        <div id="newCat" hidden>
+          <div class="new-cat-row">
+            <input class="note-in" id="newCatName" maxlength="40" autocomplete="off" placeholder="Название категории" aria-label="Название новой категории">
+            <button type="button" id="newCatSave">Создать</button>
+          </div>
+          <p class="msg err" id="newCatErr" role="alert" hidden></p>
+        </div>
       </div>
       <label class="field-label" for="date">Дата</label>
       <input class="note-in" id="date" type="date">

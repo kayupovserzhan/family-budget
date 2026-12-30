@@ -121,6 +121,11 @@ nav .add svg { width: 22px; height: 22px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { padding: 8px 14px; border-radius: 999px; background: var(--card); font-size: 15px; }
 .chips button[aria-pressed="true"] { background: var(--blue); color: #fff; font-weight: 600; }
+.chips button.new-cat { color: var(--blue); font-weight: 600; }
+.new-cat-row { display: flex; gap: 8px; margin-top: 10px; }
+.new-cat-row .note-in { flex: 1; min-width: 0; }
+.new-cat-row button { flex: none; padding: 0 16px; border-radius: 12px; background: var(--blue); color: #fff; font-weight: 600; }
+.new-cat-row button:disabled { opacity: .5; }
 .note-in { width: 100%; padding: 13px 14px; border: 0; border-radius: 12px; background: var(--card); font: inherit; color: var(--ink); }
 input[type="date"].note-in { min-height: 48px; }
 .save { width: 100%; margin-top: 20px; background: var(--blue); color: #fff; border-radius: 14px; padding: 15px; font-weight: 600; font-size: 17px; }

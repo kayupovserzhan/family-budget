@@ -360,8 +360,30 @@
   // ---------- добавление ----------
   const overlay = $('overlay');
   function renderPicker() {
-    $('catPick').innerHTML = state.cats.map(c => `<button type="button" aria-pressed="${c.id === state.catId}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('');
+    $('catPick').innerHTML = state.cats.map(c => `<button type="button" aria-pressed="${c.id === state.catId}" data-id="${esc(c.id)}">${esc(c.name)}</button>`).join('')
+      + '<button type="button" class="new-cat" data-new>+ Своя</button>';
   }
+  function closeNewCat() { $('newCat').hidden = true; $('newCatName').value = ''; showMsg($('newCatErr'), ''); }
+  async function createCategory() {
+    const name = $('newCatName').value.trim().replace(/\s+/g, ' ');
+    const err = $('newCatErr'), btn = $('newCatSave');
+    if (btn.disabled) return;
+    if (!name) { showMsg(err, 'Введите название категории.'); return; }
+    // такая уже есть — просто выбираем её
+    let cat = state.cats.find(c => c.name.toLocaleLowerCase('ru') === name.toLocaleLowerCase('ru'));
+    if (!cat) {
+      btn.disabled = true; showMsg(err, '');
+      const sort_order = Math.max(0, ...state.cats.map(c => c.sort_order)) + 1;
+      const { data, error } = await db.from('categories').insert({ name, sort_order })
+        .select('id,name,monthly_limit_minor,sort_order').single();
+      btn.disabled = false;
+      if (error) { showMsg(err, dbMessage(error, 'Не удалось создать категорию.')); return; }
+      cat = data; state.cats.push(cat);
+    }
+    state.catId = cat.id; closeNewCat(); renderPicker();
+  }
+  $('newCatSave').onclick = createCategory;
+  $('newCatName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); createCategory(); } });
   function setKind(k) {
     state.kind = k;
     document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
@@ -370,7 +392,8 @@
   $('kind').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setKind(b.dataset.k); });
   $('catPick').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    state.catId = b.dataset.id; renderPicker();
+    if (b.hasAttribute('data-new')) { $('newCat').hidden = false; $('newCatName').focus(); return; }
+    state.catId = b.dataset.id; closeNewCat(); renderPicker();
   });
   // op задан — правка существующей операции, иначе новая
   function openAdd(op, date) {
@@ -382,7 +405,7 @@
     $('note').value = op ? (op.note || '') : '';
     $('date').value = op ? op.occurred_on : (date || ymd(now));
     if (op && op.category_id) state.catId = op.category_id;
-    showMsg($('addErr'), ''); setKind(op ? op.kind : 'expense'); renderPicker();
+    closeNewCat(); showMsg($('addErr'), ''); setKind(op ? op.kind : 'expense'); renderPicker();
     overlay.classList.add('open');
     const sheet = overlay.querySelector('.sheet'); sheet.scrollTop = 0; sheet.focus({ preventScroll: true });
   }
